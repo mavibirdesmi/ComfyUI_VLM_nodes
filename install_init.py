@@ -17,7 +17,6 @@ import inspect
 import aiohttp
 from server import PromptServer
 from tqdm import tqdm
-import pkg_resources
 
 def verify_python_support():
     """Verify Python version meets minimum requirements."""
