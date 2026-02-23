@@ -1,7 +1,7 @@
 import importlib.util
+import importlib.metadata
 import os
 import importlib
-import pkg_resources
 import sys
 import subprocess
 import folder_paths
@@ -17,17 +17,26 @@ except:
         
     folder_paths.folder_names_and_paths["LLavacheckpoints"] = ([os.path.join(folder_paths.models_dir, "LLavacheckpoints")], supported_LLava_extensions)
 
-# Define the check_requirements_installed function here or import it
-def check_requirements_installed(requirements_path):
-    with open(requirements_path, 'r') as f:
-        requirements = [pkg_resources.Requirement.parse(line.strip()) for line in f if line.strip()]
+# Replaced pkg_resources with importlib.metadata (stdlib)
+def read_requirements(path):
+    with open(path, encoding='utf-8') as f:
+        return [line.strip() for line in f if line.strip() and not line.startswith(('#', '-e'))]
 
-    installed_packages = {pkg.key: pkg for pkg in pkg_resources.working_set}
-    installed_packages_set = set(installed_packages.keys())
+def _get_pkg_name(req):
+    """Extract package name from a requirement string (e.g. 'package>=1.0' -> 'package')."""
+    for sep in ('>=', '<=', '==', '!=', '<', '>'):
+        req = req.split(sep)[0]
+    return req.strip()
+
+def check_requirements_installed(requirements_path):
+    requirements = read_requirements(requirements_path)
     missing_packages = []
-    for requirement in requirements:
-        if requirement.key not in installed_packages_set or not installed_packages[requirement.key] in requirement:
-            missing_packages.append(str(requirement))
+    for req in requirements:
+        pkg_name = _get_pkg_name(req)
+        try:
+            importlib.metadata.version(pkg_name)
+        except importlib.metadata.PackageNotFoundError:
+            missing_packages.append(req)
 
     if missing_packages:
         print(f"Missing or outdated packages: {', '.join(missing_packages)}")
